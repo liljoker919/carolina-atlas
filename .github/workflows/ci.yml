@@ -7,7 +7,7 @@ permissions:
   contents: read
 
 jobs:
-  verify:
+  ci-ok:
     runs-on: ubuntu-latest
 
     steps:
