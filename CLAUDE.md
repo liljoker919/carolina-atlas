@@ -36,7 +36,8 @@ CI runs lint, test and build on every pull request.
 ## Working on an issue
 1. Comment with a short plan.
 2. Write or update tests first.
-3. One issue per pull request, with `Closes #N`. The owner merges.
+3. One issue per pull request. Open it yourself with `gh pr create`, with `Closes #N`
+   in the body; do not stop at a "Create PR" link. The owner merges.
 4. Stop and ask when a change affects what users see in a way the issue does not
    cover, weakens a privacy rule, adds a paid service, or adds a dependency
    without a permissive license.
