@@ -15,10 +15,10 @@
     "build:incidents": "npx tsx scripts/build-incidents-snapshot.ts"
   },
   "engines": {
-    "node": ">=20.9.0"
+    "node": ">=24"
   },
   "dependencies": {
-    "next": "16.2.6",
+    "next": "16.5.3",
     "react": "19.2.4",
     "react-dom": "19.2.4"
   },
@@ -32,7 +32,7 @@
     "@vitejs/plugin-react": "^6.0.2",
     "@vitest/coverage-v8": "^4.1.6",
     "eslint": "^9",
-    "eslint-config-next": "16.2.6",
+    "eslint-config-next": "16.5.3",
     "jsdom": "^29.1.1",
     "tailwindcss": "^4",
     "tsx": "^4.22.4",
