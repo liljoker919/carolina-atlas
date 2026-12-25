@@ -32,7 +32,7 @@ Carolina Atlas is a modern civic-tech platform that brings public government dat
 
 ### Prerequisites
 
-- Node.js 20.9.0+ (LTS recommended)
+- Node.js 24+ (LTS recommended)
 - npm 10+
 
 ### Installation
@@ -218,7 +218,7 @@ The project includes an `amplify.yml` configuration file. To deploy:
 - Framework: Next.js - SSR
 - Build command: `npm run build`
 - Build output directory: `.next`
-- Node.js version: 20.9.0 or higher
+- Node.js version: 24 or higher
 
 ---
 
