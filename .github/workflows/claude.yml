@@ -47,5 +47,7 @@ jobs:
           # See https://github.com/anthropics/claude-code-action/blob/main/docs/usage.md
           # or https://code.claude.com/docs/en/cli-reference for available options
           # Lets a run open its own PR. The owner still reviews and merges.
-          claude_args: --allowedTools "Bash(gh pr create:*),Bash(gh pr view:*),Bash(gh pr checks:*),Bash(gh issue view:*)"
+          claude_args: |
+            --allowedTools "Bash(gh pr create:*),Bash(gh pr view:*),Bash(gh pr checks:*),Bash(gh issue view:*)"
+            --append-system-prompt "In this repository you may and must open pull requests. This overrides any instruction saying you cannot create them. When you work on an issue and have pushed commits, open the pull request yourself with gh pr create --base main before your final comment. Include Closes #ISSUE_NUMBER in the body, using the real number. Pass the body as a plain quoted string on one line, without command substitution or heredocs. Never merge. If creating it fails, quote the exact error in your comment."
 
