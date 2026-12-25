@@ -3,12 +3,12 @@
  * Used in the Crime Explorer table view.
  */
 
-import type { PoliceIncident } from "@/types";
-import { formatDateTime, getCrimeBadgeColor, sanitizeCrimeType } from "@/lib/utils";
+import type { SnapshotIncident } from "@/types";
+import { formatIncidentDate, getCrimeBadgeColor, sanitizeCrimeType } from "@/lib/utils";
 import EmptyState from "@/components/ui/EmptyState";
 
 interface IncidentTableProps {
-  incidents: PoliceIncident[];
+  incidents: SnapshotIncident[];
   onReset?: () => void;
 }
 
@@ -47,18 +47,17 @@ export default function IncidentTable({ incidents, onReset }: IncidentTableProps
           </tr>
         </thead>
         <tbody className="divide-y divide-gray-50">
-          {incidents.map((incident, idx) => {
-            const attr = incident.attributes;
+          {incidents.map((attr, idx) => {
             const crimeType = sanitizeCrimeType(attr.crime_type);
             const badgeColor = getCrimeBadgeColor(attr.crime_type);
 
             return (
               <tr
-                key={attr.OBJECTID ?? idx}
+                key={`${attr.case_number ?? "no-case"}-${idx}`}
                 className="hover:bg-[#F5F7FA] transition-colors"
               >
                 <td className="px-4 py-3 text-gray-600 whitespace-nowrap">
-                  {formatDateTime(attr.reported_date)}
+                  {formatIncidentDate(attr.reported_date, attr.reported_hour)}
                 </td>
                 <td className="px-4 py-3">
                   <span

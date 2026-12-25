@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { vi } from "vitest";
 import IncidentSummaryCards from "./IncidentSummaryCards";
-import type { PoliceIncident } from "@/types";
+import type { SnapshotIncident } from "@/types";
 
 const NOW = Date.now();
 const DAYS = (n: number) => n * 24 * 60 * 60 * 1000;
@@ -11,16 +11,19 @@ const makeIncident = (
   crime_type: string,
   district: string,
   reported_date: number
-): PoliceIncident => ({
-  attributes: {
-    OBJECTID: id,
-    crime_type,
-    district,
-    reported_date,
-  },
+): SnapshotIncident => ({
+  case_number: `C-${id}`,
+  crime_category: null,
+  crime_description: null,
+  reported_block_address: null,
+  reported_dayofwk: null,
+  reported_hour: null,
+  crime_type,
+  district,
+  reported_date: new Date(reported_date).toISOString(),
 });
 
-const incidents: PoliceIncident[] = [
+const incidents: SnapshotIncident[] = [
   makeIncident(1, "THEFT",   "1", NOW - DAYS(1)),   // recent
   makeIncident(2, "THEFT",   "1", NOW - DAYS(2)),   // recent
   makeIncident(3, "ASSAULT", "2", NOW - DAYS(3)),   // recent
@@ -70,7 +73,7 @@ describe("IncidentSummaryCards", () => {
     vi.setSystemTime(fixedNow);
 
     try {
-      const boundaryIncidents: PoliceIncident[] = [
+      const boundaryIncidents: SnapshotIncident[] = [
         makeIncident(101, "THEFT", "1", fixedNow.getTime() - DAYS(7)),
         makeIncident(102, "ASSAULT", "2", fixedNow.getTime() - DAYS(7) + 1),
         makeIncident(103, "ROBBERY", "3", fixedNow.getTime() - DAYS(7) - 1),

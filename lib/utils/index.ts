@@ -2,9 +2,6 @@
  * Shared utility functions for Carolina Atlas
  */
 
-import type { PoliceIncident, IncidentFilters } from "@/types";
-import { toDateKey, toIncidentDateKey } from "@/lib/api/incidents";
-
 /** ArcGIS null-sentinel strings that should never surface as real field values. */
 export const NULL_SENTINELS = new Set(["NULL", "null", "N/A", "UNKNOWN"]);
 
@@ -12,7 +9,7 @@ export const NULL_SENTINELS = new Set(["NULL", "null", "N/A", "UNKNOWN"]);
  * Returns a display-safe crime type string.
  * Trims whitespace and replaces ArcGIS null-sentinel values with "Unknown".
  */
-export function sanitizeCrimeType(value: string | undefined): string {
+export function sanitizeCrimeType(value: string | null | undefined): string {
   const cleaned = value?.trim();
   return !cleaned || NULL_SENTINELS.has(cleaned) ? "Unknown" : cleaned;
 }
@@ -30,6 +27,26 @@ export function formatDateTime(epochMs: number | undefined | null): string {
     hour: "numeric",
     minute: "2-digit",
   });
+}
+
+/**
+ * Formats a snapshot `reported_date` (ISO UTC string) and optional hour (0-23)
+ * for display, e.g. "Dec 24, 2026, 3 PM". Always formats in UTC so the calendar
+ * day matches the date filters. Returns "Unknown" when the date is missing/invalid.
+ */
+export function formatIncidentDate(iso: string | null | undefined, hour?: number | null): string {
+  if (!iso) return "Unknown";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "Unknown";
+  const date = d.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+  if (hour == null || !Number.isInteger(hour) || hour < 0 || hour > 23) return date;
+  const h12 = hour % 12 === 0 ? 12 : hour % 12;
+  return `${date}, ${h12} ${hour < 12 ? "AM" : "PM"}`;
 }
 
 /**
@@ -74,71 +91,6 @@ export function toTitleCase(str: string | undefined | null): string {
 }
 
 /**
- * Applies client-side filters to a list of incidents.
- * Used for filtering the already-fetched dataset.
- */
-export function filterIncidents(
-  incidents: PoliceIncident[],
-  filters: IncidentFilters
-): PoliceIncident[] {
-  const { searchQuery, crimeType, district, dateFrom, dateTo } = filters;
-
-  const query = searchQuery.toLowerCase().trim();
-  const fromKey = dateFrom ? toDateKey(dateFrom) : null;
-  const toKey = dateTo ? toDateKey(dateTo) : null;
-
-  return incidents.filter((incident) => {
-    const attr = incident.attributes;
-
-    // Full-text search across key fields
-    if (query) {
-      const searchable = [
-        attr.reported_block_address,
-        attr.crime_type,
-        attr.crime_category,
-        attr.district,
-        attr.case_number,
-      ]
-        .join(" ")
-        .toLowerCase();
-      if (!searchable.includes(query)) return false;
-    }
-
-    // Crime type filter
-    if (crimeType && attr.crime_type !== crimeType) return false;
-
-    // District filter
-    if (district && attr.district !== district) return false;
-
-    // Date range filter
-    if (fromKey || toKey) {
-      const key = toIncidentDateKey(incident);
-      if (key == null) return false;
-      if (fromKey && key < fromKey) return false;
-      if (toKey && key > toKey) return false;
-    }
-
-    return true;
-  });
-}
-
-/**
- * Groups an array of incidents by a given attribute key.
- * Returns a Map of key → count.
- */
-export function groupIncidentsBy(
-  incidents: PoliceIncident[],
-  key: keyof typeof incidents[0]["attributes"]
-): Map<string, number> {
-  const counts = new Map<string, number>();
-  for (const incident of incidents) {
-    const value = String(incident.attributes[key] ?? "Unknown");
-    counts.set(value, (counts.get(value) ?? 0) + 1);
-  }
-  return counts;
-}
-
-/**
  * Returns the top N entries from a Map<string, number> sorted by count (descending).
  */
 export function topN(
@@ -155,7 +107,7 @@ export function topN(
  * Returns a badge color class based on crime category string.
  * Uses a simple heuristic; expand as needed.
  */
-export function getCrimeBadgeColor(crimeType: string | undefined): string {
+export function getCrimeBadgeColor(crimeType: string | null | undefined): string {
   const type = crimeType?.toUpperCase() ?? "";
   if (type.includes("HOMICIDE") || type.includes("ASSAULT") || type.includes("ROBBERY")) {
     return "bg-red-100 text-red-800";

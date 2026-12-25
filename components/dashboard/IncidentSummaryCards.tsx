@@ -1,20 +1,20 @@
 /**
  * IncidentSummaryCards — dashboard summary cards for police incidents.
  * Displays total incidents, most common crime type, district summary,
- * and recent incidents (last 7 days) computed from the current incident list.
+ * and recent incidents (last 7 days) computed from every matching record (not a capped subset).
  */
 
-import type { PoliceIncident } from "@/types";
+import type { SnapshotIncident } from "@/types";
 import { NULL_SENTINELS } from "@/lib/utils";
 import StatCard from "./StatCard";
 
 interface IncidentSummaryCardsProps {
-  incidents: PoliceIncident[];
+  incidents: SnapshotIncident[];
   loading?: boolean;
 }
 
 /** Returns the most-frequent non-null value in an array, or a fallback string. */
-function topValue(values: (string | undefined)[], fallback = "—"): string {
+function topValue(values: (string | null | undefined)[], fallback = "—"): string {
   const counts = new Map<string, number>();
   for (const v of values) {
     const cleaned = v?.trim();
@@ -31,10 +31,10 @@ function topValue(values: (string | undefined)[], fallback = "—"): string {
 }
 
 /** Count incidents reported within the last `days` rolling 24-hour periods. */
-function countRecent(incidents: PoliceIncident[], days = 7): number {
+function countRecent(incidents: SnapshotIncident[], days = 7): number {
   const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
   return incidents.filter(
-    (i) => (i.attributes.reported_date ?? 0) >= cutoff
+    (i) => Date.parse(i.reported_date) >= cutoff
   ).length;
 }
 
@@ -43,9 +43,9 @@ export default function IncidentSummaryCards({
   loading = false,
 }: IncidentSummaryCardsProps) {
   const total = incidents.length;
-  const mostCommonCrime = topValue(incidents.map((i) => i.attributes.crime_type));
+  const mostCommonCrime = topValue(incidents.map((i) => i.crime_type));
   const uniqueDistricts = new Set(
-    incidents.map((i) => i.attributes.district).filter(Boolean)
+    incidents.map((i) => i.district).filter(Boolean)
   ).size;
   const recentCount = countRecent(incidents, 7);
 

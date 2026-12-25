@@ -3,20 +3,25 @@
 /**
  * CrimeExplorer — Crime Explorer for Raleigh Police Incidents.
  *
- * Fetches filtered data from the /api/incidents server-side route.
- * Filtering (crime type, district, date range, free-text search) is applied
- * server-side via ArcGIS WHERE clauses — only matching records are sent to
- * the client. The free-text search is debounced to avoid excess round-trips.
+ * Reads the daily JSON snapshot in /data/incidents/ (built by
+ * scripts/build-incidents-snapshot.ts from the city's `Police_Incidents` layer).
+ * index.json is loaded first; month files are loaded only for the months the
+ * selected date range touches. All filters (date, type, district, search) are
+ * applied in the browser, and summary cards use every matching record.
  *
- * Dropdown options (crime types, districts) are loaded once from
- * /api/incidents/options and remain stable across filter changes.
- *
- * Toggle between card and table views.
- * Includes placeholders for future map and chart integrations.
+ * Defaults to the last 30 days, newest first. Toggle between card and table views.
  */
 
-import { useState, useEffect } from "react";
-import type { PoliceIncident, IncidentFilters } from "@/types";
+import { useState, useEffect, useMemo } from "react";
+import type { IncidentFilters, SnapshotIncident, SnapshotIndex } from "@/types";
+import {
+  defaultDateRange,
+  filterSnapshotIncidents,
+  isRangeOutsideSnapshot,
+  loadIndex,
+  loadMonth,
+  monthsForRange,
+} from "@/lib/incidents/client";
 import IncidentCard from "@/components/dashboard/IncidentCard";
 import IncidentTable from "@/components/dashboard/IncidentTable";
 import IncidentSummaryCards from "@/components/dashboard/IncidentSummaryCards";
@@ -89,148 +94,109 @@ function FilterDateInput({ id, label, value, onChange }: FilterDateInputProps) {
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
-const EMPTY_FILTERS: IncidentFilters = {
-  searchQuery: "",
-  crimeType: "",
-  district: "",
-  dateFrom: "",
-  dateTo: "",
-};
+/** Rows rendered at a time; summary cards always use every matching record. */
+const PAGE_SIZE = 200;
 
-/** Delay (ms) before a free-text search triggers a server fetch. */
-const SEARCH_DEBOUNCE_MS = 400;
+function defaultFilters(): IncidentFilters {
+  return { searchQuery: "", crimeType: "", district: "", ...defaultDateRange() };
+}
 
 export default function CrimeExplorer() {
   // ── Data state ──────────────────────────────────────────────────────────
-  const [incidents, setIncidents] = useState<PoliceIncident[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [index, setIndex] = useState<SnapshotIndex | null>(null);
+  const [months, setMonths] = useState<Record<string, SnapshotIncident[]>>({});
   const [error, setError] = useState<string | null>(null);
 
-  // ── Options state (crime types / districts for dropdowns) ───────────────
-  const [crimeTypes, setCrimeTypes] = useState<string[]>([]);
-  const [districts, setDistricts] = useState<string[]>([]);
-
   // ── UI state ────────────────────────────────────────────────────────────
-  const [filters, setFilters] = useState<IncidentFilters>(EMPTY_FILTERS);
+  const [filters, setFilters] = useState<IncidentFilters>(defaultFilters);
   const [viewMode, setViewMode] = useState<"cards" | "table">("table");
-
-  // Debounced search — only used for the server fetch; the input reflects `filters.searchQuery` immediately.
-  const [debouncedSearch, setDebouncedSearch] = useState("");
-
-  // Tracks whether the *completed* fetch was driven by active filters.
-  // Used for the result count label so it always describes the data that is
-  // currently displayed, not the filter state the user may be mid-editing.
-  const [fetchedWithFilters, setFetchedWithFilters] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   // Retry counter — incrementing triggers a re-fetch
   const [retryCount, setRetryCount] = useState(0);
 
-  // ── Debounce free-text search ────────────────────────────────────────────
-  useEffect(() => {
-    const timer = setTimeout(
-      () => setDebouncedSearch(filters.searchQuery),
-      SEARCH_DEBOUNCE_MS
-    );
-    return () => clearTimeout(timer);
-  }, [filters.searchQuery]);
-
-  // ── Load dropdown options once on mount ──────────────────────────────────
-  useEffect(() => {
-    async function loadOptions() {
-      try {
-        const res = await fetch("/api/incidents/options");
-        if (!res.ok) return; // non-fatal — dropdowns will be empty
-        const data = await res.json() as { crimeTypes: string[]; districts: string[] };
-        setCrimeTypes(data.crimeTypes ?? []);
-        setDistricts(data.districts ?? []);
-      } catch {
-        // non-fatal — dropdowns will be empty
-      }
-    }
-    loadOptions();
-  }, []);
-
-  // ── Fetch incidents from server whenever effective filters change ─────────
+  // ── Load index.json once (and on retry) ──────────────────────────────────
   useEffect(() => {
     let cancelled = false;
-
-    async function load() {
-      setLoading(true);
-      setError(null);
-      try {
-        const params = new URLSearchParams();
-        if (filters.crimeType) params.set("crimeType",   filters.crimeType);
-        if (filters.district)  params.set("district",    filters.district);
-        if (filters.dateFrom)  params.set("dateFrom",    filters.dateFrom);
-        if (filters.dateTo)    params.set("dateTo",      filters.dateTo);
-        if (debouncedSearch)   params.set("searchQuery", debouncedSearch);
-
-        const res = await fetch(`/api/incidents?${params.toString()}`);
-        if (!res.ok) {
-          const body = await res.json().catch((parseErr: unknown) => {
-            console.error("[CrimeExplorer] Failed to parse error response:", parseErr);
-            return {} as { error?: { message?: string } };
-          }) as { error?: { message?: string } };
-          throw new Error(body.error?.message ?? `Server error: ${res.status}`);
-        }
-        const data = await res.json() as PoliceIncident[];
+    loadIndex()
+      .then((data) => {
+        if (!cancelled) setIndex(data);
+      })
+      .catch((err: unknown) => {
         if (!cancelled) {
-          setIncidents(data);
-          // Record whether the completed fetch used any active filter so the
-          // count label always matches the data that is actually shown.
-          setFetchedWithFilters(
-            Boolean(
-              filters.crimeType ||
-              filters.district  ||
-              filters.dateFrom  ||
-              filters.dateTo    ||
-              debouncedSearch
-            )
-          );
+          setError(err instanceof Error ? err.message : "Failed to load incident data. Please try again.");
         }
-      } catch (err) {
-        if (!cancelled)
-          setError(
-            err instanceof Error
-              ? err.message
-              : "Failed to load incident data. Please try again."
-          );
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    }
-
-    load();
+      });
     return () => { cancelled = true; };
-  }, [
-    filters.crimeType,
-    filters.district,
-    filters.dateFrom,
-    filters.dateTo,
-    debouncedSearch,
-    retryCount,
-  ]);
+  }, [retryCount]);
+
+  // ── Load only the month files the date range needs ───────────────────────
+  const neededMonths = useMemo(
+    () => (index ? monthsForRange(index, filters.dateFrom, filters.dateTo) : []),
+    [index, filters.dateFrom, filters.dateTo]
+  );
+  const missingMonths = neededMonths.filter((m) => !(m in months));
+  const missingKey = missingMonths.join(",");
+  // Loading until the index and every needed month file have arrived (or something failed).
+  const loading = !error && (!index || missingMonths.length > 0);
+
+  useEffect(() => {
+    if (!index || missingKey === "") return;
+    let cancelled = false;
+    Promise.all(
+      missingKey.split(",").map(async (m) => [m, await loadMonth(m)] as const)
+    )
+      .then((loaded) => {
+        if (cancelled) return;
+        setMonths((prev) => ({ ...prev, ...Object.fromEntries(loaded) }));
+      })
+      .catch((err: unknown) => {
+        if (!cancelled)
+          setError(err instanceof Error ? err.message : "Failed to load incident data. Please try again.");
+      });
+    return () => { cancelled = true; };
+  }, [index, missingKey, retryCount]);
+
+  // ── Apply all filters together; newest first ─────────────────────────────
+  const incidents = useMemo(() => {
+    const pool = neededMonths.flatMap((m) => months[m] ?? []);
+    return filterSnapshotIncidents(pool, filters);
+  }, [neededMonths, months, filters]);
+
+  const outsideSnapshot = index
+    ? isRangeOutsideSnapshot(index, filters.dateFrom, filters.dateTo)
+    : false;
 
   // ── Handlers ────────────────────────────────────────────────────────────
   const handleFilterChange = (key: keyof IncidentFilters, value: string) => {
     setFilters((prev) => ({ ...prev, [key]: value }));
+    setVisibleCount(PAGE_SIZE);
   };
 
-  const handleReset = () => setFilters(EMPTY_FILTERS);
+  const handleReset = () => {
+    setFilters(defaultFilters());
+    setVisibleCount(PAGE_SIZE);
+  };
 
-  const handleRetry = () => setRetryCount((n) => n + 1);
+  const handleRetry = () => {
+    setError(null);
+    setRetryCount((n) => n + 1);
+  };
 
-  // Used exclusively to control "Clear all filters" button visibility —
-  // updates instantly on keystroke so the button appears without waiting for
-  // the debounce to fire.
-  const hasActiveFilters = Object.values(filters).some(Boolean);
+  // True when anything differs from the default view (last 30 days, no other filters).
+  const hasActiveFilters = useMemo(() => {
+    const d = defaultFilters();
+    return (Object.keys(d) as (keyof IncidentFilters)[]).some((k) => filters[k] !== d[k]);
+  }, [filters]);
+
+  const visible = incidents.slice(0, visibleCount);
 
   return (
     <div>
       <PageHeader
-        badge="Live Data"
+        badge="Daily Snapshot"
         title="Raleigh Crime Explorer"
-        subtitle="Browse daily police incident data from the Raleigh Police Department. Data is fetched live from the city's public ArcGIS service."
+        subtitle="Browse police incidents reported to the Raleigh Police Department over the past 14 months. Data comes from the city's public ArcGIS service and is refreshed daily."
       />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
@@ -298,7 +264,7 @@ export default function CrimeExplorer() {
               label="Crime Type"
               value={filters.crimeType}
               onChange={(v) => handleFilterChange("crimeType", v)}
-              options={crimeTypes}
+              options={index?.crime_types ?? []}
               placeholder="All types"
             />
 
@@ -307,7 +273,7 @@ export default function CrimeExplorer() {
               label="District"
               value={filters.district}
               onChange={(v) => handleFilterChange("district", v)}
-              options={districts}
+              options={index?.districts ?? []}
               placeholder="All districts"
             />
 
@@ -350,22 +316,15 @@ export default function CrimeExplorer() {
               </h2>
               {!loading && !error && (
                 <p className="text-sm text-gray-500">
-                  {fetchedWithFilters ? (
-                    <>
-                      <span className="font-medium text-[#123047]">
-                        {incidents.length}
-                      </span>{" "}
-                      matching incidents
-                    </>
-                  ) : (
-                    <>
-                      Showing{" "}
-                      <span className="font-medium text-[#123047]">
-                        {incidents.length}
-                      </span>{" "}
-                      incidents
-                    </>
-                  )}
+                  <span className="font-medium text-[#123047]">{incidents.length}</span>{" "}
+                  {hasActiveFilters ? "matching incidents" : "incidents in the last 30 days"}
+                  {visible.length < incidents.length && <> (showing the newest {visible.length})</>}
+                </p>
+              )}
+              {!error && index && outsideSnapshot && (
+                <p role="status" className="text-sm text-amber-700 mt-1">
+                  Data is available from {index.range.from} to {index.range.to}. Part of the
+                  selected range is outside that window.
                 </p>
               )}
             </div>
@@ -397,7 +356,7 @@ export default function CrimeExplorer() {
             </div>
           </div>
 
-          {loading && <LoadingSpinner label="Fetching incident data from Raleigh PD…" />}
+          {loading && <LoadingSpinner label="Loading incident data…" />}
 
           {error && !loading && (
             <ErrorMessage
@@ -408,7 +367,7 @@ export default function CrimeExplorer() {
           )}
 
           {!loading && !error && viewMode === "table" && (
-            <IncidentTable incidents={incidents} onReset={handleReset} />
+            <IncidentTable incidents={visible} onReset={handleReset} />
           )}
 
           {!loading && !error && viewMode === "cards" && (
@@ -423,23 +382,35 @@ export default function CrimeExplorer() {
                   />
                 </div>
               ) : (
-                incidents.map((incident, idx) => (
+                visible.map((incident, idx) => (
                   <IncidentCard
-                    key={incident.attributes.OBJECTID ?? idx}
+                    key={`${incident.case_number ?? "no-case"}-${idx}`}
                     incident={incident}
                   />
                 ))
               )}
             </div>
           )}
+
+          {!loading && !error && visible.length < incidents.length && (
+            <div className="mt-4 text-center">
+              <button
+                onClick={() => setVisibleCount((n) => n + PAGE_SIZE)}
+                className="rounded-lg border border-gray-200 px-4 py-2 text-sm text-[#123047] hover:bg-gray-50"
+              >
+                Show more
+              </button>
+            </div>
+          )}
         </section>
 
         {/* ── Data transparency note ───────────────────────────────────── */}
         <div className="rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-700">
-          <strong>Data note:</strong> This data is sourced directly from the
-          Raleigh Police Department via the City of Raleigh&apos;s open data
-          ArcGIS service. Only block-level addresses are displayed. No personally
-          identifiable information is shown.
+          <strong>Data note:</strong> This data comes from the City of Raleigh&apos;s
+          open data ArcGIS service (Police Incidents) and is saved as a daily
+          snapshot{index ? <> last refreshed {index.generated_at.slice(0, 10)}</> : null}.
+          Only block-level addresses are displayed. No personally identifiable
+          information is shown.
         </div>
       </div>
     </div>

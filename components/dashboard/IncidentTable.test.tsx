@@ -1,17 +1,18 @@
 import { render, screen } from "@testing-library/react";
 import IncidentTable from "./IncidentTable";
-import type { PoliceIncident } from "@/types";
+import type { SnapshotIncident } from "@/types";
 
-const makeIncident = (overrides: Partial<PoliceIncident["attributes"]> = {}): PoliceIncident => ({
-  attributes: {
-    OBJECTID: 1,
-    case_number: "2024-001",
-    reported_block_address: "100 MAIN ST",
-    crime_type: "THEFT",
-    district: "2",
-    reported_date: 1700000000000,
-    ...overrides,
-  },
+const makeIncident = (overrides: Partial<SnapshotIncident> = {}): SnapshotIncident => ({
+  case_number: "2024-001",
+  reported_block_address: "100 MAIN ST",
+  crime_type: "THEFT",
+  crime_category: null,
+  crime_description: null,
+  district: "2",
+  reported_date: "2023-11-14T00:00:00.000Z",
+  reported_hour: null,
+  reported_dayofwk: null,
+  ...overrides,
 });
 
 describe("IncidentTable", () => {
@@ -27,8 +28,8 @@ describe("IncidentTable", () => {
 
   it("renders a row for each incident", () => {
     const incidents = [
-      makeIncident({ OBJECTID: 1, crime_type: "THEFT", reported_block_address: "100 MAIN ST" }),
-      makeIncident({ OBJECTID: 2, crime_type: "ASSAULT", reported_block_address: "200 ELM ST" }),
+      makeIncident({ case_number: "A-1", crime_type: "THEFT", reported_block_address: "100 MAIN ST" }),
+      makeIncident({ case_number: "A-2", crime_type: "ASSAULT", reported_block_address: "200 ELM ST" }),
     ];
     render(<IncidentTable incidents={incidents} />);
 
@@ -39,10 +40,10 @@ describe("IncidentTable", () => {
   });
 
   it("renders '—' for missing reported_block_address", () => {
-    const incident = makeIncident({ reported_block_address: undefined });
+    const incident = makeIncident({ reported_block_address: null });
     render(<IncidentTable incidents={[incident]} />);
 
-    const caseCell = screen.getByText(incident.attributes.case_number!);
+    const caseCell = screen.getByText(incident.case_number!);
     const row = caseCell.closest("tr");
     expect(row).not.toBeNull();
 
@@ -52,7 +53,7 @@ describe("IncidentTable", () => {
   });
 
   it("renders 'Unknown' when crime_type is missing", () => {
-    render(<IncidentTable incidents={[makeIncident({ crime_type: undefined })]} />);
+    render(<IncidentTable incidents={[makeIncident({ crime_type: null })]} />);
 
     expect(screen.getByText("Unknown")).toBeInTheDocument();
   });
