@@ -52,8 +52,8 @@ const STAT_CARDS = [
   },
   {
     label: "Public Datasets",
-    value: "1",
-    trend: "More datasets coming",
+    value: "3",
+    trend: "Crime, schools, demographics",
     trendUp: true,
     icon: (
       <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -88,20 +88,20 @@ const FEATURED_INSIGHTS = [
     cta: "Explore Incidents →",
   },
   {
-    badge: "Coming Soon",
-    badgeColor: "bg-amber-100 text-amber-700",
+    badge: "Live",
+    badgeColor: "bg-green-100 text-green-700",
     title: "School Performance Dashboard",
     description:
-      "Track school ratings, test scores, and educational metrics across all 100 North Carolina counties.",
+      "Browse school performance grades, chronic absenteeism, and educator data for 2,700+ North Carolina public schools. Source: NCDPI School Report Card, school year 2023–24.",
     href: "/schools",
     cta: "View Schools →",
   },
   {
-    badge: "Coming Soon",
-    badgeColor: "bg-blue-100 text-blue-700",
+    badge: "Live",
+    badgeColor: "bg-green-100 text-green-700",
     title: "Demographics & Census Data",
     description:
-      "Explore population trends, income levels, housing data, and more — sourced from US Census Bureau datasets.",
+      "Explore population, income, housing, education, and race data for all 100 North Carolina counties. Source: US Census Bureau ACS 2023 5-Year Estimates.",
     href: "/demographics",
     cta: "Explore Demographics →",
   },

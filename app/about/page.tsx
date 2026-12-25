@@ -51,29 +51,23 @@ export default function AboutPage() {
           <div className="space-y-4">
             {[
               {
-                name: "Raleigh Police Department — Daily Incidents",
+                name: "Raleigh Police Department — Incidents",
                 description: "Police incident data published by the City of Raleigh via their ArcGIS open data portal, saved as a daily snapshot of the last 14 months.",
                 status: "Live",
                 statusColor: "bg-green-100 text-green-700",
-                url: "https://services.arcgis.com/v400IkDOw1ad7Yad/arcgis/rest/services/Daily_Police_Incidents/FeatureServer/0",
+                url: "https://services.arcgis.com/v400IkDOw1ad7Yad/arcgis/rest/services/Police_Incidents/FeatureServer/0",
               },
               {
                 name: "NC Department of Public Instruction",
-                description: "School performance ratings, test scores, and enrollment data for all NC public schools.",
-                status: "Coming Soon",
-                statusColor: "bg-amber-100 text-amber-700",
+                description: "School performance grades, chronic absenteeism, and educator data for 2,700+ NC public schools, from the NCDPI School Report Card (school year 2023–24).",
+                status: "Live",
+                statusColor: "bg-green-100 text-green-700",
               },
               {
                 name: "US Census Bureau / American Community Survey",
-                description: "Demographic, income, housing, and population data for every NC county and municipality.",
-                status: "Coming Soon",
-                statusColor: "bg-amber-100 text-amber-700",
-              },
-              {
-                name: "NC SBI — Statewide Crime Statistics",
-                description: "Statewide crime statistics from the NC State Bureau of Investigation annual reports.",
-                status: "Coming Soon",
-                statusColor: "bg-amber-100 text-amber-700",
+                description: "Population, income, housing, education, and race data for all 100 NC counties, from the ACS 2023 5-Year Estimates (2019–2023).",
+                status: "Live",
+                statusColor: "bg-green-100 text-green-700",
               },
             ].map((source) => (
               <div
