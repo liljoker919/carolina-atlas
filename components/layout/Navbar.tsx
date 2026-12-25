@@ -15,7 +15,6 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Crime Explorer", href: "/crime" },
   { label: "Schools", href: "/schools" },
   { label: "Demographics", href: "/demographics" },
-  { label: "Community Reports", href: "/community-reports" },
   { label: "About", href: "/about" },
 ];
 

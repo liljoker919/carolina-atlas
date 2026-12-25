@@ -36,7 +36,6 @@ export default function Footer() {
                 { label: "Crime Explorer", href: "/crime" },
                 { label: "Schools", href: "/schools" },
                 { label: "Demographics", href: "/demographics" },
-                { label: "Community Reports", href: "/community-reports" },
                 { label: "About", href: "/about" },
               ].map((link) => (
                 <li key={link.href}>
