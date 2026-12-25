@@ -3,15 +3,15 @@
  * Used in the Crime Explorer grid view.
  */
 
-import type { PoliceIncident } from "@/types";
-import { formatDateTime, getCrimeBadgeColor, sanitizeCrimeType } from "@/lib/utils";
+import type { SnapshotIncident } from "@/types";
+import { formatIncidentDate, getCrimeBadgeColor, sanitizeCrimeType } from "@/lib/utils";
 
 interface IncidentCardProps {
-  incident: PoliceIncident;
+  incident: SnapshotIncident;
 }
 
 export default function IncidentCard({ incident }: IncidentCardProps) {
-  const attr = incident.attributes;
+  const attr = incident;
   const crimeType = sanitizeCrimeType(attr.crime_type);
   const badgeColor = getCrimeBadgeColor(attr.crime_type);
 
@@ -43,7 +43,7 @@ export default function IncidentCard({ incident }: IncidentCardProps) {
 
       {/* Date/Time */}
       <div className="text-xs text-gray-400">
-        {formatDateTime(attr.reported_date)}
+        {formatIncidentDate(attr.reported_date, attr.reported_hour)}
       </div>
 
       {/* Incident Number */}

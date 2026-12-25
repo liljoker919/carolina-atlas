@@ -5,52 +5,46 @@
 
 // ─── Police Incident Types ─────────────────────────────────────────────────
 
-export interface PoliceIncidentAttributes {
-  OBJECTID: number;
-  GlobalID?: string;
-  /** Incident number / case number */
-  case_number?: string;
-  /** Block-level address */
-  reported_block_address?: string;
-  /** Crime type / offense description */
-  crime_type?: string;
-  /** Crime category */
-  crime_category?: string;
-  /** Crime description */
-  crime_description?: string;
-  /** Police district */
-  district?: string;
-  /** Date/time reported (epoch ms) */
-  reported_date?: number;
-  /** Reported date year (numeric ArcGIS field) */
-  reported_year?: number;
-  /** Reported date month (numeric ArcGIS field, 1-12) */
-  reported_month?: number;
-  /** Reported date day (numeric ArcGIS field, 1-31) */
-  reported_day?: number;
-  /** City */
-  city?: string;
-  /** Reporting agency */
-  agency?: string;
-  /** Date/time last updated (epoch ms) */
-  updated_date?: number;
+/**
+ * One incident as stored in the daily snapshot (public/data/incidents/YYYY-MM.json).
+ *
+ * Privacy: only these fields are ever written. There is deliberately no
+ * latitude/longitude, and addresses are block-level. Missing or NULL upstream
+ * values are stored as null and displayed as "Unknown" or a dash.
+ */
+export interface SnapshotIncident {
+  case_number: string | null;
+  crime_category: string | null;
+  crime_type: string | null;
+  crime_description: string | null;
+  reported_block_address: string | null;
+  district: string | null;
+  /** ISO 8601 UTC timestamp (always present; records without a date are skipped). */
+  reported_date: string;
+  /** Hour of day, 0-23. */
+  reported_hour: number | null;
+  reported_dayofwk: string | null;
 }
 
-export interface PoliceIncident {
-  attributes: PoliceIncidentAttributes;
+export interface SnapshotMonthEntry {
+  /** "YYYY-MM" */
+  month: string;
+  /** File name relative to /data/incidents/, e.g. "2026-12.json" */
+  file: string;
+  count: number;
 }
 
-export interface ArcGISResponse {
-  features: PoliceIncident[];
-  fields?: ArcGISField[];
-  exceededTransferLimit?: boolean;
-}
-
-export interface ArcGISField {
-  name: string;
-  alias: string;
-  type: string;
-  length?: number;
+/** Shape of public/data/incidents/index.json. */
+export interface SnapshotIndex {
+  generated_at: string;
+  /** Newest reported_date in the snapshot, or null if empty. */
+  newest_reported_date: string | null;
+  /** Inclusive "YYYY-MM-DD" range of dates the snapshot covers. */
+  range: { from: string; to: string };
+  total: number;
+  months: SnapshotMonthEntry[];
+  crime_types: string[];
+  districts: string[];
 }
 
 /**

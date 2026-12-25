@@ -52,7 +52,7 @@ export default function AboutPage() {
             {[
               {
                 name: "Raleigh Police Department — Daily Incidents",
-                description: "Real-time police incident data published by the City of Raleigh via their ArcGIS open data portal. Updated daily.",
+                description: "Police incident data published by the City of Raleigh via their ArcGIS open data portal, saved as a daily snapshot of the last 14 months.",
                 status: "Live",
                 statusColor: "bg-green-100 text-green-700",
                 url: "https://services.arcgis.com/v400IkDOw1ad7Yad/arcgis/rest/services/Daily_Police_Incidents/FeatureServer/0",

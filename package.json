@@ -11,7 +11,8 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "parse:schools": "npx tsx scripts/parse-src.ts",
-    "parse:demographics": "npx tsx scripts/parse-demographics.ts"
+    "parse:demographics": "npx tsx scripts/parse-demographics.ts",
+    "build:incidents": "npx tsx scripts/build-incidents-snapshot.ts"
   },
   "engines": {
     "node": ">=20.9.0"

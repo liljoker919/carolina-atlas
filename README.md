@@ -8,7 +8,7 @@ Carolina Atlas is a modern civic-tech platform that brings public government dat
 
 ## ✨ Features
 
-- **Crime Explorer** — Browse live Raleigh Police Department incident data with search, filters, card & table views
+- **Crime Explorer** — Browse Raleigh Police Department incidents (last 14 months, refreshed daily) with search, filters, card & table views
 - **Schools Dashboard** *(coming soon)* — NC school ratings and performance metrics
 - **Demographics** *(coming soon)* — Census and ACS data for every NC county
 - **Community Reports** *(coming soon)* — Automated transparency reports combining multiple datasets
@@ -101,9 +101,12 @@ GitHub Actions runs lint, unit tests, and a production build verification on eve
 Carolina Atlas uses Next.js App Router with clear separation between UI, API routes, and data logic:
 
 - `app/` — Route segments and pages (UI entry points)
-- `app/api/` — Server API endpoints for incident queries and options
+- `app/api/` — Server API endpoints for schools and demographics
 - `components/` — Reusable UI pieces grouped by feature area
 - `lib/api/` — External data-fetching and transformation logic
+- `lib/incidents/` — Incident snapshot builder logic and the browser-side snapshot reader
+- `scripts/` — Data parsers and the daily incident snapshot builder
+- `public/data/incidents/` — Generated incident snapshot (one JSON file per month plus `index.json`)
 - `lib/validation/` — Shared validation/sanitization utilities for API inputs
 - `types/` — Shared TypeScript types used across app, API, and components
 
@@ -125,10 +128,7 @@ carolina-atlas/
 │   ├── demographics/page.tsx
 │   ├── community-reports/page.tsx
 │   ├── about/page.tsx
-│   └── api/
-│       └── incidents/
-│           ├── route.ts         # Incidents API with filtering
-│           └── options/route.ts # Distinct values for dropdown filters
+│   └── api/                    # Schools and demographics routes
 ├── components/
 │   ├── layout/
 │   │   ├── Navbar.tsx          # Responsive sticky navigation
@@ -147,8 +147,9 @@ carolina-atlas/
 │       ├── PageHeader.tsx
 │       └── ComingSoon.tsx
 ├── lib/
-│   ├── api/
-│   │   └── incidents.ts        # Raleigh Police Incidents API service
+│   ├── incidents/
+│   │   ├── snapshot.ts         # Fetch/normalize/bucket logic for the snapshot
+│   │   └── client.ts           # Browser-side snapshot loading and filtering
 │   ├── validation/
 │   │   └── index.ts            # Input validation and sanitization helpers
 │   └── utils/
@@ -167,15 +168,31 @@ carolina-atlas/
 
 | Dataset | Source | Status |
 |---|---|---|
-| Raleigh Daily Police Incidents | City of Raleigh — ArcGIS FeatureServer | ✅ Live |
+| Raleigh Police Incidents (14-month history) | City of Raleigh — ArcGIS FeatureServer | ✅ Daily snapshot |
 | NC School Performance | NCDPI | 🚧 Coming Soon |
 | Demographics / Census | US Census Bureau / ACS | 🚧 Coming Soon |
 | Statewide Crime | NC SBI | 🚧 Coming Soon |
 
-**API Endpoint (Raleigh Incidents):**
+**Raleigh incidents: daily snapshot**
+
+Crime Explorer does not call ArcGIS from the browser. A script reads the
+`Police_Incidents` layer (the full history; `Daily_Police_Incidents` only holds
+yesterday's records) and writes static JSON that the page loads:
+
 ```
-https://services.arcgis.com/v400IkDOw1ad7Yad/arcgis/rest/services/Daily_Police_Incidents/FeatureServer/0/query
+https://services.arcgis.com/v400IkDOw1ad7Yad/arcgis/rest/services/Police_Incidents/FeatureServer/0/query
 ```
+
+```bash
+npm run build:incidents   # writes public/data/incidents/
+```
+
+- `public/data/incidents/YYYY-MM.json` — one file per month, current month plus the 13 before it, newest first
+- `public/data/incidents/index.json` — months and record counts, crime types, districts, newest `reported_date`, generation time
+- Each record has only `case_number`, `crime_category`, `crime_type`, `crime_description`, `reported_block_address`, `district`, `reported_date`, `reported_hour`, `reported_dayofwk`. Latitude and longitude are never requested or stored.
+- Missing or `NULL` values are written as `null` (shown as "Unknown" or a dash). Malformed records (no valid `reported_date`) are skipped and counted in the log.
+- If the upstream request fails, returns an ArcGIS error body, or returns no records, the script exits non-zero and leaves the existing files untouched.
+- The `Incidents snapshot` GitHub Actions workflow runs the script daily (and on demand) and commits changed files to `main`.
 
 ---
 

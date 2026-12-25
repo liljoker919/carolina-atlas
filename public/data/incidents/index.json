@@ -1,0 +1,94 @@
+{
+  "generated_at": "2026-12-25T14:53:43.903Z",
+  "newest_reported_date": "2026-12-25T03:31:00.000Z",
+  "range": {
+    "from": "2025-11-01",
+    "to": "2026-12-25"
+  },
+  "total": 61139,
+  "months": [
+    {
+      "month": "2025-11",
+      "file": "2025-11.json",
+      "count": 4482
+    },
+    {
+      "month": "2025-12",
+      "file": "2025-12.json",
+      "count": 4207
+    },
+    {
+      "month": "2026-01",
+      "file": "2026-01.json",
+      "count": 4417
+    },
+    {
+      "month": "2026-02",
+      "file": "2026-02.json",
+      "count": 4133
+    },
+    {
+      "month": "2026-03",
+      "file": "2026-03.json",
+      "count": 4892
+    },
+    {
+      "month": "2026-04",
+      "file": "2026-04.json",
+      "count": 4525
+    },
+    {
+      "month": "2026-05",
+      "file": "2026-05.json",
+      "count": 4614
+    },
+    {
+      "month": "2026-06",
+      "file": "2026-06.json",
+      "count": 4585
+    },
+    {
+      "month": "2026-07",
+      "file": "2026-07.json",
+      "count": 4585
+    },
+    {
+      "month": "2026-08",
+      "file": "2026-08.json",
+      "count": 4542
+    },
+    {
+      "month": "2026-09",
+      "file": "2026-09.json",
+      "count": 4403
+    },
+    {
+      "month": "2026-10",
+      "file": "2026-10.json",
+      "count": 4386
+    },
+    {
+      "month": "2026-11",
+      "file": "2026-11.json",
+      "count": 4098
+    },
+    {
+      "month": "2026-12",
+      "file": "2026-12.json",
+      "count": 3270
+    }
+  ],
+  "crime_types": [
+    "CRIMES AGAINST PERSONS",
+    "CRIMES AGAINST PROPERTY",
+    "CRIMES AGAINST SOCIETY"
+  ],
+  "districts": [
+    "Downtown",
+    "North",
+    "Northeast",
+    "Northwest",
+    "Southeast",
+    "Southwest"
+  ]
+}

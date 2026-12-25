@@ -28,4 +28,4 @@ frontend:
   # Environment variable configuration (set values in Amplify Console)
   # environment:
   #   variables:
-  #     NEXT_PUBLIC_RALEIGH_INCIDENTS_API_URL: https://services.arcgis.com/...
+  #     EXAMPLE_VARIABLE: value
