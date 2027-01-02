@@ -1,11 +1,11 @@
 {
-  "generated_at": "2027-01-01T08:23:53.693Z",
-  "newest_reported_date": "2026-12-31T02:56:00.000Z",
+  "generated_at": "2027-01-02T08:21:35.152Z",
+  "newest_reported_date": "2027-01-01T03:53:00.000Z",
   "range": {
     "from": "2025-12-01",
-    "to": "2026-12-31"
+    "to": "2027-01-01"
   },
-  "total": 57328,
+  "total": 57464,
   "months": [
     {
       "month": "2025-12",
@@ -70,12 +70,12 @@
     {
       "month": "2026-12",
       "file": "2026-12.json",
-      "count": 3939
+      "count": 4060
     },
     {
       "month": "2027-01",
       "file": "2027-01.json",
-      "count": 0
+      "count": 15
     }
   ],
   "crime_types": [
